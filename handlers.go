@@ -141,7 +141,7 @@ func managementRegistration() map[string]any {
 			{Method: http.MethodPut, Path: policyPath, Description: "Replace policies, default policy and pricing."},
 			{Method: http.MethodPost, Path: usagePath, Description: "Reset or set a key's limit counters."},
 		},
-		"resources": []resource{{Path: "/console", Menu: "Key 配额", Description: "Per-key model access and usage limits."}},
+		"resources": []resource{{Path: "/console", Menu: "Key Quota", Description: "Per-key model access and usage limits."}},
 	}
 }
 
@@ -239,7 +239,7 @@ func handleConfig(s *store, body []byte, ifMatch string) ([]byte, error) {
 	}
 	newRev, err := s.replaceConfig(cfg, rev)
 	if errors.Is(err, errRevision) {
-		return jsonResponse(http.StatusPreconditionFailed, errBody("配置已被修改，请刷新后重试"))
+		return jsonResponse(http.StatusPreconditionFailed, errBody("The config was changed elsewhere. Refresh and try again."))
 	}
 	if err != nil {
 		return jsonResponse(http.StatusBadRequest, errBody(err.Error()))

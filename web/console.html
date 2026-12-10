@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light">
-<title>Key 配额</title>
+<title>Key Quota</title>
 <style nonce="{{NONCE}}">
 :root{
   --ground:#faf9f5;--surface:#fff;--raised:#f5f4ee;--active:#efede4;
@@ -218,10 +218,10 @@ dialog input{width:100%;margin-bottom:16px}
 </svg>
 <main>
   <section id="login" class="panel login" hidden>
-    <div class="brand"><svg class="mark"><use href="#mk"/></svg><h1>Key 配额</h1></div>
+    <div class="brand"><svg class="mark"><use href="#mk"/></svg><h1>Key Quota</h1></div>
     <div class="row">
-      <input id="mgmt" type="password" autocomplete="off" placeholder="管理密钥" aria-label="管理密钥">
-      <button id="connect" class="btn primary" type="button">连接</button>
+      <input id="mgmt" type="password" autocomplete="off" placeholder="Management key" aria-label="Management key">
+      <button id="connect" class="btn primary" type="button">Connect</button>
     </div>
     <p id="loginErr" class="err" hidden></p>
   </section>
@@ -229,23 +229,23 @@ dialog input{width:100%;margin-bottom:16px}
   <section id="app" hidden>
     <div class="top">
       <svg class="mark" aria-hidden="true"><use href="#mk"/></svg>
-      <h1>Key 配额</h1>
+      <h1>Key Quota</h1>
       <span class="grow"></span>
       <span class="stamp" id="stamp"></span>
-      <button id="reload" class="btn sm" type="button">刷新</button>
+      <button id="reload" class="btn sm" type="button">Refresh</button>
     </div>
 
     <div class="summary" id="summary"></div>
 
     <div class="tabs" role="tablist">
       <button role="tab" data-tab="keys" aria-selected="true" type="button">Key<em id="nKeys"></em></button>
-      <button role="tab" data-tab="default" aria-selected="false" type="button">默认策略</button>
-      <button role="tab" data-tab="pricing" aria-selected="false" type="button">模型价格<em id="nPrices"></em></button>
+      <button role="tab" data-tab="default" aria-selected="false" type="button">Default policy</button>
+      <button role="tab" data-tab="pricing" aria-selected="false" type="button">Model prices<em id="nPrices"></em></button>
     </div>
 
     <div id="tab-keys" class="layout">
       <div class="panel list">
-        <div class="search"><input id="filter" type="search" placeholder="筛选" aria-label="筛选 Key"></div>
+        <div class="search"><input id="filter" type="search" placeholder="Filter" aria-label="Filter keys"></div>
         <div class="rows" id="keyList"></div>
       </div>
       <div class="panel" id="keyPanel"></div>
@@ -258,10 +258,10 @@ dialog input{width:100%;margin-bottom:16px}
 
 <dialog id="dlg">
   <p id="dlgMsg"></p>
-  <input id="dlgInput" type="number" min="0" step="any" aria-label="数值">
+  <input id="dlgInput" type="number" min="0" step="any" aria-label="Value">
   <div class="dlg-acts">
-    <button type="button" class="btn" id="dlgCancel">取消</button>
-    <button type="button" class="btn primary" id="dlgOk">确定</button>
+    <button type="button" class="btn" id="dlgCancel">Cancel</button>
+    <button type="button" class="btn primary" id="dlgOk">OK</button>
   </div>
 </dialog>
 <div id="toast" class="toast" role="status" hidden></div>
@@ -275,9 +275,9 @@ dialog input{width:100%;margin-bottom:16px}
     token: "", keys: [], config: null, revision: 0, views: {}, models: [], current: null,
     draft: null, dirty: false, defDraft: null, defOn: false, defDirty: false, prices: null, priceDirty: false, tab: "keys",
   };
-  const METRIC = { requests: "请求次数", tokens: "Token", cost: "金额" };
-  const UNIT = { requests: "次", tokens: "Token", cost: "USD" };
-  const WINDOW = { total: "累计", hour: "每小时", day: "每天", week: "每周", month: "每月" };
+  const METRIC = { requests: "Requests", tokens: "Tokens", cost: "Cost" };
+  const UNIT = { requests: "requests", tokens: "tokens", cost: "USD" };
+  const WINDOW = { total: "Total", hour: "Hourly", day: "Daily", week: "Weekly", month: "Monthly" };
 
   // CPAMC stores the management key as reversible XOR obfuscation (enc::v2 drops
   // the UA from the key; enc::v1 is the legacy form).
@@ -308,7 +308,7 @@ dialog input{width:100%;margin-bottom:16px}
     let data = null;
     try { data = await r.json(); } catch (_) {}
     if (!r.ok) {
-      const e = new Error((data && (data.error?.message || data.error)) || "请求失败 (" + r.status + ")");
+      const e = new Error((data && (data.error?.message || data.error)) || "Request failed (" + r.status + ")");
       e.status = r.status;
       throw e;
     }
@@ -352,18 +352,19 @@ dialog input{width:100%;margin-bottom:16px}
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const clone = (o) => JSON.parse(JSON.stringify(o));
   const fmt = (n, metric) => metric === "cost" ? "$" + (+n).toFixed(n !== 0 && Math.abs(n) < 1 ? 4 : 2) : Math.round(n).toLocaleString();
-  // Compact form for the usage figures, where both ends must fit one line: 4,123万, 1.2亿.
+  // Compact form for the usage figures, where both ends must fit one line: 412K, 41.2M, 1.2B.
   const short = (n, metric) => {
     if (metric === "cost") return fmt(n, metric);
     const a = Math.abs(n);
-    if (a >= 1e8) return +(n / 1e8).toFixed(a >= 1e9 ? 0 : 2) + "亿";
-    if (a >= 1e5) return Math.round(n / 1e4).toLocaleString() + "万";
+    if (a >= 1e9) return +(n / 1e9).toFixed(a >= 1e11 ? 0 : 2) + "B";
+    if (a >= 1e6) return +(n / 1e6).toFixed(a >= 1e8 ? 0 : 1) + "M";
+    if (a >= 1e5) return Math.round(n / 1e3).toLocaleString() + "K";
     return Math.round(n).toLocaleString();
   };
   const ratio = (l) => l.max > 0 ? l.used / l.max : (l.used > 0 ? 1 : 0);
   const level = (r) => r >= 1 ? "bad" : r >= 0.8 ? "warn" : "";
-  const when = (d) => d.toLocaleString("zh-CN", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
-  const hm = (d) => d.toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit" });
+  const when = (d) => d.toLocaleString("en-GB", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+  const hm = (d) => d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
   const nameOf = (k) => S.config.policies[k.scope]?.label || k.mask;
   const peak = (v) => (v?.limits || []).reduce((m, l) => Math.max(m, ratio(l)), 0);
   const gauge = (r) => '<div class="gauge"><i class="' + level(r) + '" data-pct="' + Math.min(100, r * 100) + '"></i></div>';
@@ -372,7 +373,7 @@ dialog input{width:100%;margin-bottom:16px}
 
   // ---- dialog, toast ----
   const dlg = $("dlg");
-  function ask(message, { value, ok = "确定", danger = false } = {}) {
+  function ask(message, { value, ok = "OK", danger = false } = {}) {
     return new Promise((resolve) => {
       $("dlgMsg").textContent = message;
       const inp = $("dlgInput");
@@ -406,7 +407,7 @@ dialog input{width:100%;margin-bottom:16px}
     clearTimeout(toast.t); toast.t = setTimeout(() => (t.hidden = true), bad ? 5000 : 2200);
   }
   const anyDirty = () => S.dirty || S.defDirty || S.priceDirty;
-  const leaveOk = async () => !anyDirty() || !!(await ask("有未保存的修改，确定放弃？", { ok: "放弃修改", danger: true }));
+  const leaveOk = async () => !anyDirty() || !!(await ask("You have unsaved changes. Discard them?", { ok: "Discard", danger: true }));
 
   // ---- data ----
   async function refresh(keepCurrent) {
@@ -417,12 +418,12 @@ dialog input{width:100%;margin-bottom:16px}
     S.config.pricing ||= [];
     // Policies whose key no longer exists stay listed so they are never lost silently.
     for (const scope of Object.keys(S.config.policies)) {
-      if (!S.keys.some((k) => k.scope === scope)) S.keys.push({ scope, mask: "已删除的 Key", stale: true });
+      if (!S.keys.some((k) => k.scope === scope)) S.keys.push({ scope, mask: "Deleted key", stale: true });
     }
     if (!keepCurrent || !S.keys.some((k) => k.scope === S.current)) S.current = S.keys[0]?.scope || null;
     S.draft = null; S.dirty = false;
     S.defDirty = false; S.priceDirty = false;
-    $("stamp").textContent = "更新于 " + hm(new Date());
+    $("stamp").textContent = "Updated " + hm(new Date());
     renderAll();
   }
 
@@ -432,7 +433,7 @@ dialog input{width:100%;margin-bottom:16px}
     try {
       const r = await api(API + "/policy", { method: "PUT", body: next, headers: { "If-Match": '"rev-' + S.revision + '"' } });
       S.revision = r.revision;
-      toast(okMsg || "已保存");
+      toast(okMsg || "Saved");
       await refresh(true);
     } catch (e) {
       toast(e.message, true);
@@ -441,10 +442,10 @@ dialog input{width:100%;margin-bottom:16px}
   }
 
   async function setCounter(scope, limitId, used) {
-    if (used === 0 && !(await ask(limitId ? "将该项已用量清零？" : "将此 Key 的全部已用量清零？", { ok: "重置" }))) return;
+    if (used === 0 && !(await ask(limitId ? "Reset this usage to zero?" : "Reset all usage of this key to zero?", { ok: "Reset" }))) return;
     try {
       await api(API + "/usage", { method: "POST", body: { scope, limit_id: limitId || "", used } });
-      toast(used === 0 ? "已重置" : "已调整");
+      toast(used === 0 ? "Reset done" : "Adjusted");
       const keep = { draft: S.draft, dirty: S.dirty };
       await refresh(true);
       if (keep.dirty) { S.draft = keep.draft; S.dirty = true; renderKey(); }
@@ -452,10 +453,10 @@ dialog input{width:100%;margin-bottom:16px}
   }
 
   async function adjust(scope, l) {
-    const v = await ask("「" + METRIC[l.metric] + " · " + WINDOW[l.window] + "」已用量（" + UNIT[l.metric] + "）", { value: String(+(+l.used).toPrecision(10)), ok: "保存" });
+    const v = await ask("Used for \"" + METRIC[l.metric] + " · " + WINDOW[l.window] + "\" (" + UNIT[l.metric] + ")", { value: String(+(+l.used).toPrecision(10)), ok: "Save" });
     if (v === null) return;
     const n = Number(v);
-    if (v.trim() === "" || !Number.isFinite(n) || n < 0) return toast("请输入非负数字", true);
+    if (v.trim() === "" || !Number.isFinite(n) || n < 0) return toast("Enter a number of 0 or more", true);
     setCounter(scope, l.id, n);
   }
 
@@ -469,20 +470,20 @@ dialog input{width:100%;margin-bottom:16px}
     const near = live.filter((k) => peak(S.views[k.scope]) >= 0.8).length;
     $("summary").innerHTML =
       "<div><span>Key</span><b>" + live.length + "</b></div>" +
-      "<div><span>独立策略</span><b>" + own + "</b></div>" +
-      "<div><span>已停用</span><b>" + off + "</b></div>" +
-      "<div><span>接近或超出上限</span><b" + (near ? ' class="hot"' : "") + ">" + near + "</b></div>";
+      "<div><span>Own policy</span><b>" + own + "</b></div>" +
+      "<div><span>Disabled</span><b>" + off + "</b></div>" +
+      "<div><span>Near or over limit</span><b" + (near ? ' class="hot"' : "") + ">" + near + "</b></div>";
     $("nKeys").textContent = live.length;
     $("nPrices").textContent = S.config.pricing.length || "";
   }
 
   function statusPill(k) {
     const p = S.config.policies[k.scope];
-    if (k.stale) return '<span class="pill off">Key 已删除</span>';
-    if (p?.disabled) return '<span class="pill off">已停用</span>';
-    if (p) return '<span class="pill own">独立策略</span>';
-    if (S.config.default) return '<span class="pill">默认策略</span>';
-    return '<span class="pill">不受限</span>';
+    if (k.stale) return '<span class="pill off">Key deleted</span>';
+    if (p?.disabled) return '<span class="pill off">Disabled</span>';
+    if (p) return '<span class="pill own">Own policy</span>';
+    if (S.config.default) return '<span class="pill">Default policy</span>';
+    return '<span class="pill">Unlimited</span>';
   }
 
   function renderList() {
@@ -490,7 +491,7 @@ dialog input{width:100%;margin-bottom:16px}
     const list = $("keyList");
     list.innerHTML = "";
     const rows = S.keys.filter((k) => !q || (nameOf(k) + " " + k.mask).toLowerCase().includes(q));
-    if (!rows.length) { list.innerHTML = '<div class="empty-list">' + (S.keys.length ? "无匹配 Key" : "暂无 Key") + "</div>"; return; }
+    if (!rows.length) { list.innerHTML = '<div class="empty-list">' + (S.keys.length ? "No matching key" : "No keys yet") + "</div>"; return; }
     for (const k of rows) {
       const p = S.config.policies[k.scope];
       const v = S.views[k.scope];
@@ -498,7 +499,7 @@ dialog input{width:100%;margin-bottom:16px}
       const b = document.createElement("button");
       b.type = "button"; b.className = "key";
       b.setAttribute("aria-current", String(k.scope === S.current));
-      const sub = [p?.label ? k.mask : "", v?.totals?.requests ? v.totals.requests.toLocaleString() + " 次请求" : ""].filter(Boolean).join(" · ");
+      const sub = [p?.label ? k.mask : "", v?.totals?.requests ? v.totals.requests.toLocaleString() + " requests" : ""].filter(Boolean).join(" · ");
       b.innerHTML =
         '<span class="name' + (p?.label ? "" : " mono") + '">' + esc(nameOf(k)) + "</span>" +
         '<span class="use">' + (v?.limits?.length ? '<span class="num">' + Math.round(r * 100) + "%</span>" + gauge(r) : statusPill(k)) + "</span>" +
@@ -515,10 +516,10 @@ dialog input{width:100%;margin-bottom:16px}
 
   function statsHtml(t) {
     return '<div class="stats">' +
-      "<div><span>累计请求</span><b>" + (t.requests || 0).toLocaleString() + "</b></div>" +
-      "<div><span>累计 Token</span><b>" + (t.tokens || 0).toLocaleString() + "</b></div>" +
-      "<div><span>累计金额</span><b>$" + (t.cost || 0).toFixed(2) + "</b></div>" +
-      "<div><span>最近使用</span><b>" + (t.last_used ? when(new Date(t.last_used * 1000)) : '<span class="muted">—</span>') + "</b></div>" +
+      "<div><span>Total requests</span><b>" + (t.requests || 0).toLocaleString() + "</b></div>" +
+      "<div><span>Total tokens</span><b>" + (t.tokens || 0).toLocaleString() + "</b></div>" +
+      "<div><span>Total cost</span><b>$" + (t.cost || 0).toFixed(2) + "</b></div>" +
+      "<div><span>Last used</span><b>" + (t.last_used ? when(new Date(t.last_used * 1000)) : '<span class="muted">—</span>') + "</b></div>" +
       "</div>";
   }
 
@@ -536,7 +537,7 @@ dialog input{width:100%;margin-bottom:16px}
     const r = ratio(l);
     // Exact figures stay in the tooltip; the cell shows the compact form.
     return '<div class="usage" title="' + esc(fmt(l.used, l.metric) + " / " + fmt(l.max, l.metric)) + '"><div class="fig"><b>' + short(l.used, l.metric) + '</b><span class="muted">/ ' + short(l.max, l.metric) + "</span></div>" + gauge(r) +
-      (l.resets_at ? '<div class="reset">' + when(new Date(l.resets_at)) + " 重置</div>" : "") + "</div>";
+      (l.resets_at ? '<div class="reset">Resets ' + when(new Date(l.resets_at)) + "</div>" : "") + "</div>";
   }
 
   function tokenField(container, list, onChange, label) {
@@ -547,15 +548,15 @@ dialog input{width:100%;margin-bottom:16px}
       list.forEach((m, i) => {
         const c = document.createElement("span"); c.className = "chip";
         c.append(m);
-        const x = document.createElement("button"); x.type = "button"; x.textContent = "×"; x.setAttribute("aria-label", "移除 " + m);
+        const x = document.createElement("button"); x.type = "button"; x.textContent = "×"; x.setAttribute("aria-label", "Remove " + m);
         x.addEventListener("click", (e) => { e.stopPropagation(); list.splice(i, 1); onChange(); draw(); });
         c.appendChild(x);
         box.insertBefore(c, input);
       });
-      input.placeholder = list.length ? "" : (label === "allow" ? "全部模型" : "无");
+      input.placeholder = list.length ? "" : (label === "allow" ? "All models" : "None");
     };
     const input = document.createElement("input");
-    input.type = "text"; input.setAttribute("list", "models"); input.setAttribute("aria-label", label === "allow" ? "允许的模型" : "禁止的模型");
+    input.type = "text"; input.setAttribute("list", "models"); input.setAttribute("aria-label", label === "allow" ? "Allowed models" : "Blocked models");
     const add = () => {
       const v = input.value.trim();
       input.value = "";
@@ -587,18 +588,18 @@ dialog input{width:100%;margin-bottom:16px}
     policy.limits ||= [];
     root.innerHTML = (o.head || "") + (o.stats || "") +
       (o.base ? '<div class="sec"><div class="base">' +
-        '<label class="field"><span>备注名</span><input type="text" data-f="label" maxlength="80" placeholder="未命名"></label>' +
-        '<label class="switch"><input type="checkbox" data-f="disabled"> 停用此 Key</label></div></div>' : "") +
+        '<label class="field"><span>Label</span><input type="text" data-f="label" maxlength="80" placeholder="Unnamed"></label>' +
+        '<label class="switch"><input type="checkbox" data-f="disabled"> Disable this key</label></div></div>' : "") +
       (o.lead || "") +
-      '<div class="sec"><div class="sec-head"><h3>模型</h3></div><div class="cols">' +
-        '<div class="field"><span>允许</span><div data-f="allow"></div></div>' +
-        '<div class="field"><span>禁止</span><div data-f="deny"></div></div></div></div>' +
-      '<div class="sec"><div class="sec-head"><h3>用量限制</h3><span class="grow"></span><button type="button" class="btn sm" data-f="addLimit">添加限制</button></div>' +
-        // The default policy has no single counter to show (each key counts its own), so it drops the 已用 column.
+      '<div class="sec"><div class="sec-head"><h3>Models</h3></div><div class="cols">' +
+        '<div class="field"><span>Allowed</span><div data-f="allow"></div></div>' +
+        '<div class="field"><span>Blocked</span><div data-f="deny"></div></div></div></div>' +
+      '<div class="sec"><div class="sec-head"><h3>Usage limits</h3><span class="grow"></span><button type="button" class="btn sm" data-f="addLimit">Add limit</button></div>' +
+        // The default policy has no single counter to show (each key counts its own), so it drops the Used column.
         '<div class="tbl"><table class="limits"><colgroup><col class="metric"><col class="window"><col class="max"><col>' + (o.counters ? '<col class="used">' : "") + '<col class="act' + (o.counters ? "" : " narrow") + '"></colgroup>' +
-        "<thead><tr><th>指标</th><th>周期</th><th>上限</th><th>适用模型</th>" + (o.counters ? "<th>已用</th>" : "") + '<th></th></tr></thead><tbody data-f="limits"></tbody></table></div></div>' +
-      '<div class="savebar"><span class="dirty" data-f="dirty" hidden>未保存</span><span class="grow"></span>' +
-        '<button type="button" class="btn" data-f="discard">还原</button><button type="button" class="btn primary" data-f="save">保存</button></div>';
+        "<thead><tr><th>Metric</th><th>Window</th><th>Limit</th><th>Models</th>" + (o.counters ? "<th>Used</th>" : "") + '<th></th></tr></thead><tbody data-f="limits"></tbody></table></div></div>' +
+      '<div class="savebar"><span class="dirty" data-f="dirty" hidden>Unsaved</span><span class="grow"></span>' +
+        '<button type="button" class="btn" data-f="discard">Discard</button><button type="button" class="btn primary" data-f="save">Save</button></div>';
     const q = (f) => root.querySelector('[data-f="' + f + '"]');
     const sync = () => {
       const d = o.isDirty();
@@ -620,19 +621,19 @@ dialog input{width:100%;margin-bottom:16px}
     const tbody = q("limits");
     const drawLimits = () => {
       tbody.innerHTML = "";
-      if (!policy.limits.length) { tbody.innerHTML = '<tr><td colspan="' + (o.counters ? 6 : 5) + '" class="none">不限</td></tr>'; return; }
+      if (!policy.limits.length) { tbody.innerHTML = '<tr><td colspan="' + (o.counters ? 6 : 5) + '" class="none">No limits</td></tr>'; return; }
       policy.limits.forEach((l, i) => {
         const tr = document.createElement("tr");
         const lv = live[l.id];
         const editable = lv && o.onCounter && lv.metric === l.metric && lv.window === l.window;
         tr.innerHTML =
-          '<td><select data-k="metric" aria-label="指标">' + Object.entries(METRIC).map(([k, v]) => '<option value="' + k + '">' + v + "</option>").join("") + "</select></td>" +
-          '<td><select data-k="window" aria-label="周期">' + Object.entries(WINDOW).map(([k, v]) => '<option value="' + k + '">' + v + "</option>").join("") + "</select></td>" +
-          '<td><div class="with-unit"><input data-k="max" type="number" min="0" step="any" class="num" aria-label="上限"><em data-k="unit"></em></div></td>' +
-          '<td><input data-k="models" type="text" placeholder="全部" list="models" aria-label="适用模型"></td>' +
+          '<td><select data-k="metric" aria-label="Metric">' + Object.entries(METRIC).map(([k, v]) => '<option value="' + k + '">' + v + "</option>").join("") + "</select></td>" +
+          '<td><select data-k="window" aria-label="Window">' + Object.entries(WINDOW).map(([k, v]) => '<option value="' + k + '">' + v + "</option>").join("") + "</select></td>" +
+          '<td><div class="with-unit"><input data-k="max" type="number" min="0" step="any" class="num" aria-label="Limit"><em data-k="unit"></em></div></td>' +
+          '<td><input data-k="models" type="text" placeholder="All" list="models" aria-label="Models"></td>' +
           (o.counters ? "<td>" + usageCell(editable ? lv : null) + "</td>" : "") +
-          '<td class="act">' + (editable ? '<button type="button" class="btn ghost sm" data-a="reset">重置</button><button type="button" class="btn ghost sm" data-a="set">调整</button>' : "") +
-            '<button type="button" class="btn ghost sm danger" data-a="del">删除</button></td>';
+          '<td class="act">' + (editable ? '<button type="button" class="btn ghost sm" data-a="reset">Reset</button><button type="button" class="btn ghost sm" data-a="set">Adjust</button>' : "") +
+            '<button type="button" class="btn ghost sm danger" data-a="del">Delete</button></td>';
         const sel = (k) => tr.querySelector('[data-k="' + k + '"]');
         sel("metric").value = l.metric; sel("window").value = l.window; sel("max").value = l.max;
         sel("unit").textContent = UNIT[l.metric];
@@ -664,7 +665,7 @@ dialog input{width:100%;margin-bottom:16px}
   function renderKey() {
     const root = $("keyPanel");
     const k = S.keys.find((x) => x.scope === S.current);
-    if (!k) { root.innerHTML = '<div class="cta muted">暂无 Key</div>'; return; }
+    if (!k) { root.innerHTML = '<div class="cta muted">No keys yet</div>'; return; }
     const own = S.config.policies[k.scope];
     const view = S.views[k.scope] || { limits: [], totals: {} };
     const live = Object.fromEntries((view.limits || []).map((l) => [l.id, l]));
@@ -673,10 +674,10 @@ dialog input{width:100%;margin-bottom:16px}
     if (!own && !S.draft) {
       const rows = (view.limits || []).map((l) =>
         "<tr><td>" + METRIC[l.metric] + "</td><td>" + WINDOW[l.window] + "</td><td>" + usageCell(l) + '</td><td class="act">' +
-        '<button type="button" class="btn ghost sm" data-reset="' + esc(l.id) + '">重置</button><button type="button" class="btn ghost sm" data-set="' + esc(l.id) + '">调整</button></td></tr>').join("");
+        '<button type="button" class="btn ghost sm" data-reset="' + esc(l.id) + '">Reset</button><button type="button" class="btn ghost sm" data-set="' + esc(l.id) + '">Adjust</button></td></tr>').join("");
       root.innerHTML = headHtml(k) + stats +
-        (rows ? '<div class="sec"><div class="sec-head"><h3>用量限制</h3></div><div class="tbl"><table class="limits ro"><colgroup><col class="metric"><col class="window"><col class="used"><col class="act"></colgroup><thead><tr><th>指标</th><th>周期</th><th>已用</th><th></th></tr></thead><tbody>' + rows + "</tbody></table></div></div>" : "") +
-        '<div class="cta"><button type="button" class="btn primary" id="mkOwn">设置独立策略</button></div>';
+        (rows ? '<div class="sec"><div class="sec-head"><h3>Usage limits</h3></div><div class="tbl"><table class="limits ro"><colgroup><col class="metric"><col class="window"><col class="used"><col class="act"></colgroup><thead><tr><th>Metric</th><th>Window</th><th>Used</th><th></th></tr></thead><tbody>' + rows + "</tbody></table></div></div>" : "") +
+        '<div class="cta"><button type="button" class="btn primary" id="mkOwn">Set own policy</button></div>';
       paint(root);
       root.querySelectorAll("[data-reset]").forEach((b) => b.addEventListener("click", () => setCounter(k.scope, b.dataset.reset, 0)));
       root.querySelectorAll("[data-set]").forEach((b) => b.addEventListener("click", () => adjust(k.scope, live[b.dataset.set])));
@@ -691,8 +692,8 @@ dialog input{width:100%;margin-bottom:16px}
     const isNew = !own;
     if (!S.draft) S.draft = clone(own);
     const acts = isNew ? "" :
-      '<button type="button" class="btn ghost sm" data-x="resetAll">重置全部已用量</button>' +
-      '<button type="button" class="btn ghost sm danger" data-x="drop">移除独立策略</button>';
+      '<button type="button" class="btn ghost sm" data-x="resetAll">Reset all usage</button>' +
+      '<button type="button" class="btn ghost sm danger" data-x="drop">Remove own policy</button>';
     policyEditor(root, S.draft, live, {
       head: headHtml(k, acts), stats, base: true, counters: true, scope: k.scope,
       isDirty: () => S.dirty, markDirty: () => { S.dirty = true; },
@@ -701,8 +702,8 @@ dialog input{width:100%;margin-bottom:16px}
       onSave: () => { const d = clone(S.draft); d.label = (d.label || "").trim(); saveConfig((c) => { c.policies[k.scope] = d; }); },
     });
     root.querySelector('[data-x="drop"]')?.addEventListener("click", async () => {
-      if (!(await ask("移除后此 Key " + (S.config.default ? "改用默认策略" : "不再受限") + "。", { ok: "移除", danger: true }))) return;
-      saveConfig((c) => { delete c.policies[k.scope]; }, "已移除");
+      if (!(await ask("After removal, this key " + (S.config.default ? "uses the default policy" : "has no limits") + ".", { ok: "Remove", danger: true }))) return;
+      saveConfig((c) => { delete c.policies[k.scope]; }, "Removed");
     });
     root.querySelector('[data-x="resetAll"]')?.addEventListener("click", () => setCounter(k.scope, "", 0));
     // Keep the header title in step with the label field.
@@ -718,7 +719,7 @@ dialog input{width:100%;margin-bottom:16px}
     const root = $("tab-default");
     if (!S.defDirty) { S.defDraft = clone(S.config.default || {}); S.defOn = !!S.config.default; }
     policyEditor(root, S.defDraft, {}, {
-      head: '<div class="head"><div class="who"><div class="line"><h2>默认策略</h2><span class="muted">没有独立策略的 Key 使用此策略，各自计量</span></div></div><div class="acts"><label class="switch"><input type="checkbox" id="defOn"> 启用</label></div></div>',
+      head: '<div class="head"><div class="who"><div class="line"><h2>Default policy</h2><span class="muted">Keys without their own policy use this one, each counted separately</span></div></div><div class="acts"><label class="switch"><input type="checkbox" id="defOn"> Enabled</label></div></div>',
       isDirty: () => S.defDirty, markDirty: () => { S.defDirty = true; },
       onDiscard: () => { S.defDirty = false; renderDefault(); },
       onSave: () => { const on = S.defOn, d = clone(S.defDraft); saveConfig((c) => { if (on) c.default = d; else delete c.default; }); },
@@ -737,22 +738,22 @@ dialog input{width:100%;margin-bottom:16px}
     if (!S.priceDirty) S.prices = clone(S.config.pricing);
     ensureDatalist();
     root.innerHTML =
-      '<div class="head"><div class="who"><div class="line"><h2>模型价格</h2><span class="unit muted">USD / 百万 Token</span></div></div><div class="acts"><button type="button" class="btn sm" id="addPrice">添加</button></div></div>' +
+      '<div class="head"><div class="who"><div class="line"><h2>Model prices</h2><span class="unit muted">USD / 1M tokens</span></div></div><div class="acts"><button type="button" class="btn sm" id="addPrice">Add</button></div></div>' +
       '<div class="sec">' +
-      '<div class="tbl"><table class="prices"><colgroup><col><col class="p"><col class="p"><col class="p"><col class="p"><col class="act"></colgroup><thead><tr><th>模型</th><th>输入</th><th>输出</th><th>缓存读取</th><th>缓存写入</th><th></th></tr></thead><tbody id="priceRows"></tbody></table></div></div>' +
-      '<div class="savebar"><span class="dirty" id="priceDirty" hidden>未保存</span><span class="grow"></span>' +
-      '<button type="button" class="btn" id="priceDiscard">还原</button><button type="button" class="btn primary" id="priceSave">保存</button></div>';
+      '<div class="tbl"><table class="prices"><colgroup><col><col class="p"><col class="p"><col class="p"><col class="p"><col class="act"></colgroup><thead><tr><th>Model</th><th>Input</th><th>Output</th><th>Cache read</th><th>Cache write</th><th></th></tr></thead><tbody id="priceRows"></tbody></table></div></div>' +
+      '<div class="savebar"><span class="dirty" id="priceDirty" hidden>Unsaved</span><span class="grow"></span>' +
+      '<button type="button" class="btn" id="priceDiscard">Discard</button><button type="button" class="btn primary" id="priceSave">Save</button></div>';
     const sync = () => { $("priceDirty").hidden = !S.priceDirty; $("priceDiscard").disabled = !S.priceDirty; $("priceSave").disabled = !S.priceDirty; };
     const touch = () => { S.priceDirty = true; sync(); };
     const draw = () => {
       const tb = $("priceRows");
       tb.innerHTML = "";
-      if (!S.prices.length) { tb.innerHTML = '<tr><td colspan="6" class="none">未设置</td></tr>'; return; }
+      if (!S.prices.length) { tb.innerHTML = '<tr><td colspan="6" class="none">Not set</td></tr>'; return; }
       S.prices.forEach((r, i) => {
         const tr = document.createElement("tr");
-        tr.innerHTML = '<td><input data-k="pattern" type="text" list="models" placeholder="模型名或通配符" aria-label="模型"></td>' +
+        tr.innerHTML = '<td><input data-k="pattern" type="text" list="models" placeholder="Model name or wildcard" aria-label="Models"></td>' +
           ["input", "output", "cache_read", "cache_write"].map((k) => '<td><input data-k="' + k + '" type="number" min="0" step="any" class="num" aria-label="' + k + '"></td>').join("") +
-          '<td class="act"><button type="button" class="btn ghost sm danger">删除</button></td>';
+          '<td class="act"><button type="button" class="btn ghost sm danger">Delete</button></td>';
         tr.querySelectorAll("input").forEach((inp) => {
           const k = inp.dataset.k;
           inp.value = r[k] ?? "";
@@ -795,7 +796,7 @@ dialog input{width:100%;margin-bottom:16px}
       S.token = "";
       $("app").hidden = true; $("login").hidden = false;
       const err = $("loginErr");
-      err.textContent = e.status === 401 ? "管理密钥无效" : e.message; err.hidden = false;
+      err.textContent = e.status === 401 ? "Invalid management key" : e.message; err.hidden = false;
     }
   }
   $("connect").addEventListener("click", () => { const v = $("mgmt").value.trim(); $("mgmt").value = ""; if (v) start(v); });
